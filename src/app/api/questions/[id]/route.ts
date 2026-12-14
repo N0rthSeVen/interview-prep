@@ -10,6 +10,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     const question = await prisma.question.findUnique({
       where: { id },
       include: {
+        role: { select: { id: true, company: true, title: true } },
         attempts: { orderBy: { createdAt: "desc" } },
       },
     });
