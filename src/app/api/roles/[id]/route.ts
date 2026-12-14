@@ -9,12 +9,34 @@ export async function GET(_request: Request, { params }: RouteContext) {
   try {
     const role = await prisma.role.findUnique({
       where: { id },
-      include: { questions: true },
+      include: {
+        questions: {
+          orderBy: { createdAt: "asc" },
+          include: { attempts: { orderBy: { createdAt: "desc" } } },
+        },
+      },
     });
     if (!role) {
       return Response.json({ error: "Role not found" }, { status: 404 });
     }
-    return Response.json(role);
+    const questions = role.questions.map((q) => {
+      const count = q.attempts.length;
+      const avg =
+        count > 0
+          ? Math.round(
+              (q.attempts.reduce((sum, a) => sum + a.score, 0) / count) * 10
+            ) / 10
+          : null;
+      return {
+        ...q,
+        stats: {
+          attemptCount: count,
+          avgScore: avg,
+          latestScore: count > 0 ? q.attempts[0].score : null,
+        },
+      };
+    });
+    return Response.json({ ...role, questions });
   } catch (err) {
     console.error(`[GET] /api/roles/${id} failed:`, err);
     return Response.json({ error: "Internal server error" }, { status: 500 });
