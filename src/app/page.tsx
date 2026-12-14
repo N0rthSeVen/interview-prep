@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import RoleForm, { type FieldErrors } from "@/components/role-form";
+import { StatusBanner } from "@/components/status-banner";
+import { useBanner } from "@/lib/use-banner";
 
 type Role = {
   id: string;
@@ -12,13 +14,11 @@ type Role = {
   _count: { questions: number };
 };
 
-type Banner = { type: "success" | "error"; text: string } | null;
-
 export default function Home() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [banner, setBanner] = useState<Banner>(null);
+  const { banner, setBanner } = useBanner();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -87,18 +87,7 @@ export default function Home() {
         Track the companies and job titles you are interviewing for.
       </p>
 
-      {banner && (
-        <div
-          role="status"
-          className={`mt-4 rounded-md px-4 py-2 text-sm ${
-            banner.type === "success"
-              ? "bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300"
-              : "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300"
-          }`}
-        >
-          {banner.text}
-        </div>
-      )}
+      <StatusBanner banner={banner} />
 
       <section className="mt-6 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
         <h2 className="mb-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">

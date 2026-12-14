@@ -6,6 +6,8 @@ import QuestionForm, {
   type QuestionFieldErrors,
   type QuestionTypeValue,
 } from "@/components/question-form";
+import { StatusBanner } from "@/components/status-banner";
+import { useBanner } from "@/lib/use-banner";
 
 type Attempt = {
   id: string;
@@ -38,8 +40,6 @@ type RoleData = {
   questions: Question[];
 };
 
-type Banner = { type: "success" | "error"; text: string } | null;
-
 const typeBadgeClasses: Record<QuestionTypeValue, string> = {
   BEHAVIORAL:
     "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300",
@@ -52,7 +52,7 @@ export default function RoleDetail({ roleId }: { roleId: string }) {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [banner, setBanner] = useState<Banner>(null);
+  const { banner, setBanner } = useBanner();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -191,18 +191,7 @@ export default function RoleDetail({ roleId }: { roleId: string }) {
             {role.title}
           </p>
 
-          {banner && (
-            <div
-              role="status"
-              className={`mt-4 rounded-md px-4 py-2 text-sm ${
-                banner.type === "success"
-                  ? "bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300"
-                  : "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300"
-              }`}
-            >
-              {banner.text}
-            </div>
-          )}
+          <StatusBanner banner={banner} />
 
           <section className="mt-6 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
             <h2 className="mb-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">

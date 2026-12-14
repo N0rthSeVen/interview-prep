@@ -1,7 +1,13 @@
 import { prisma } from "@/lib/prisma";
+import { computeQuestionStats } from "@/lib/question-stats";
 import { validateQuestionInput } from "@/lib/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+const questionInclude = {
+  role: { select: { id: true, company: true, title: true } },
+  attempts: { orderBy: { createdAt: "desc" as const } },
+} as const;
 
 export async function GET(_request: Request, { params }: RouteContext) {
   const { id } = await params;
@@ -9,15 +15,15 @@ export async function GET(_request: Request, { params }: RouteContext) {
   try {
     const question = await prisma.question.findUnique({
       where: { id },
-      include: {
-        role: { select: { id: true, company: true, title: true } },
-        attempts: { orderBy: { createdAt: "desc" } },
-      },
+      include: questionInclude,
     });
     if (!question) {
       return Response.json({ error: "Question not found" }, { status: 404 });
     }
-    return Response.json(question);
+    return Response.json({
+      ...question,
+      stats: computeQuestionStats(question.attempts),
+    });
   } catch (err) {
     console.error(`[GET] /api/questions/${id} failed:`, err);
     return Response.json({ error: "Internal server error" }, { status: 500 });
@@ -48,8 +54,12 @@ export async function PUT(request: Request, { params }: RouteContext) {
     const question = await prisma.question.update({
       where: { id },
       data: { text: result.data.text, type: result.data.type },
+      include: questionInclude,
     });
-    return Response.json(question);
+    return Response.json({
+      ...question,
+      stats: computeQuestionStats(question.attempts),
+    });
   } catch (err) {
     console.error(`[PUT] /api/questions/${id} failed:`, err);
     return Response.json({ error: "Internal server error" }, { status: 500 });

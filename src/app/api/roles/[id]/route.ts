@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { computeQuestionStats } from "@/lib/question-stats";
 import { validateRoleInput } from "@/lib/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -19,23 +20,10 @@ export async function GET(_request: Request, { params }: RouteContext) {
     if (!role) {
       return Response.json({ error: "Role not found" }, { status: 404 });
     }
-    const questions = role.questions.map((q) => {
-      const count = q.attempts.length;
-      const avg =
-        count > 0
-          ? Math.round(
-              (q.attempts.reduce((sum, a) => sum + a.score, 0) / count) * 10
-            ) / 10
-          : null;
-      return {
-        ...q,
-        stats: {
-          attemptCount: count,
-          avgScore: avg,
-          latestScore: count > 0 ? q.attempts[0].score : null,
-        },
-      };
-    });
+    const questions = role.questions.map((q) => ({
+      ...q,
+      stats: computeQuestionStats(q.attempts),
+    }));
     return Response.json({ ...role, questions });
   } catch (err) {
     console.error(`[GET] /api/roles/${id} failed:`, err);
@@ -67,6 +55,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
     const role = await prisma.role.update({
       where: { id },
       data: result.data,
+      include: { _count: { select: { questions: true } } },
     });
     return Response.json(role);
   } catch (err) {

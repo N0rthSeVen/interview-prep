@@ -30,7 +30,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    const role = await prisma.role.create({ data: result.data });
+    const role = await prisma.role.create({
+      data: result.data,
+      include: { _count: { select: { questions: true } } },
+    });
     return Response.json(role, { status: 201 });
   } catch (err) {
     console.error("[POST] /api/roles failed:", err);

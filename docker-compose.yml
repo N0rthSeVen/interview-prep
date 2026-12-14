@@ -17,5 +17,18 @@ services:
       timeout: 5s
       retries: 10
 
+  web:
+    build: .
+    container_name: interview-prep-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/interview_prep?schema=public
+    command: sh -c "npx prisma migrate deploy && npm start"
+    ports:
+      - "3000:3000"
+
 volumes:
   pgdata:
