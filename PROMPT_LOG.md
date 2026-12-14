@@ -26,8 +26,10 @@ commit where the work landed.
 | 14 | Bug report: same crash class on the role page (missing `stats`); audit **all** create/update responses for shape consistency, not just this one; rebuild web | Shared `src/lib/question-stats.ts`; questions create/update now return `attempts` + `stats` exactly like the GETs; full audit of every mutation response; rebuilt and re-verified in Docker | 8fd87a2 |
 | 15 | Small UX fix: success banners linger after navigating away; auto-dismiss after a few seconds; commit | `useBanner` hook (4s auto-dismiss, timer reset on new banner) + shared `StatusBanner`; wired into all three pages; committed with #13/#14 | 8fd87a2 |
 | 16 | Persistence check: `docker compose down` (no `-v`), up again, confirm the Meta role, questions, and attempts survive via the API | Diffed API output before/after restart — byte-identical; named volume `interview-prep_pgdata` holds the data | — (no code change) |
-| 17 | Write a grader-oriented README: description, users/use cases, stack, env vars, startup, migrations/seed, URLs, both workflows, persistence check, architecture with mermaid system + ER diagrams | `README.md` rewritten to match the actual code and schema | (this commit) |
-| 18 | Write this `PROMPT_LOG.md` and commit | Development history + issues log below | (this commit) |
+| 17 | Write a grader-oriented README: description, users/use cases, stack, env vars, startup, migrations/seed, URLs, both workflows, persistence check, architecture with mermaid system + ER diagrams | `README.md` rewritten to match the actual code and schema | b508075 |
+| 18 | Write this `PROMPT_LOG.md` and commit | Development history + issues log below | b508075 |
+| 19 | Bug report: `.env.example` is not in `git ls-files` — the `.env*` ignore pattern swallowed it (same as a previous project); add the negation, commit, double check | `!.env.example` negation added to `.gitignore`, committed, verified tracked via `git ls-files` | 9bb391c |
+| 20 | Grader simulation: clone to `/tmp/grader-check`, `cp .env.example .env`, follow the README exactly (`compose up --build`, seed in the container), confirm seeded roles; tear down with `-v`; restore the normal stack; log both this and #19 in the issues section | Fresh-clone check passed end-to-end (migration applied from scratch, seed worked in the container, API served the 3 seeded roles); teardown run explicitly against the `grader-check` project only; issues #7 and #8 added below | (this commit) |
 
 ## Issues caught and how they were fixed
 
@@ -87,3 +89,28 @@ coming back (client state can be restored by the browser's back-forward cache).
 Fixed with a `useBanner` hook that auto-dismisses after 4 seconds (timer resets
 when a new banner replaces it) and a shared `StatusBanner` component used by all
 three pages; navigation unmounts the state entirely.
+
+### 7. `.env.example` was silently never committed
+`.gitignore`'s `.env*` glob also matched `.env.example`, so it was dropped from
+the initial commit — even though an earlier summary claimed it was committed
+(the commit file list was eyeballed instead of checked). Same failure mode as a
+previous project. Fixed by adding `!.env.example` right after the `.env*`
+pattern (commit `9bb391c`) and verifying with `git ls-files`, which now lists
+`.env.example` but not `.env`. Lesson: after any ignore-rule change, confirm
+with `git ls-files` / `git check-ignore -v`, not by memory.
+
+### 8. Fresh-clone grader check (and a teardown near-miss)
+Simulated a grader on a fresh clone in `/tmp/grader-check`: `cp .env.example
+.env`, then the README quickstart exactly — `docker compose up --build` (the
+`init` migration applied cleanly on a brand-new volume), seed inside the
+container, API served the three seeded roles. This validates that a clone has
+everything it needs (no `src/generated` in git; the Dockerfile regenerates it).
+
+Near-miss during teardown: `docker compose down -v` was about to be run from the
+real project directory, which would have wiped **our** volume — compose derives
+the project name (and therefore the volume) from the directory. It was re-run
+explicitly as `cd /tmp/grader-check && docker compose -p grader-check down -v`,
+which removed only `grader-check_pgdata`; `interview-prep_pgdata` and the
+persisted data were untouched. Lesson: always scope compose teardown commands
+explicitly (`-p` or the right working directory) when multiple stacks share
+one Docker engine.
