@@ -6,6 +6,7 @@ export async function GET() {
   try {
     const roles = await prisma.role.findMany({
       orderBy: { createdAt: "desc" },
+      include: { _count: { select: { questions: true } } },
     });
     return Response.json(roles);
   } catch (err) {
