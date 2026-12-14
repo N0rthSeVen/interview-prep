@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum QuestionType {
+  BEHAVIORAL
+  TECHNICAL
+}
+
+model Role {
+  id        String     @id @default(cuid())
+  company   String
+  title     String
+  createdAt DateTime   @default(now()) @map("created_at")
+  questions Question[]
+
+  @@map("roles")
+}
+
+model Question {
+  id        String       @id @default(cuid())
+  roleId    String       @map("role_id")
+  role      Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  type      QuestionType
+  text      String
+  createdAt DateTime     @default(now()) @map("created_at")
+  attempts  Attempt[]
+
+  @@index([roleId])
+  @@map("questions")
+}
+
+model Attempt {
+  id         String   @id @default(cuid())
+  questionId String   @map("question_id")
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  notes      String
+  score      Int
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([questionId])
+  @@map("attempts")
+}
