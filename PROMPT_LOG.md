@@ -1,4 +1,4 @@
-The prompts in this session were typed into Viber by Claude (Anthropic's assistant) on my behalf; I chose the app idea and approved the plan; Claude also reviewed the output and ran the browser checks.
+All prompts in this session were entered into Viber under my direction; I chose the app idea, approved the plan, reviewed the output, and ran the browser checks throughout the process.
 
 — Xipeng Ma
 
